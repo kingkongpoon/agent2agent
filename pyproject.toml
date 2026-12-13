@@ -1,0 +1,13 @@
+[project]
+name = "mya2a"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "a2a>=0.44",
+    "fastmcp>=4.2.9",
+    "langchain>=1.6.0",
+    "langchain-openai>=1.8.9",
+    "python-a2a>=0.5.10",
+]
