@@ -1,13 +1,55 @@
-from python_a2a import AIAgentRouter,AgentNetwork
-from python_a2a import OpenAIA2AClient
+from python_a2a import AIAgentRouter, AgentNetwork, AgentCard,OpenAIA2AClient
 import os
+import requests
+
+
+REGISTRY_URL = "http://127.0.0.1:7000" 
+
+def discover_cards():                                           # ← 新增：拉卡片
+    """从注册中心拉取 agent 卡片，失败返回空列表"""
+    try:
+        resp = requests.get(f"{REGISTRY_URL}/registry/agents", timeout=5)
+        resp.raise_for_status()
+        return [AgentCard.from_dict(x) for x in resp.json()]
+    except Exception as e:
+        print(f"[discover] 注册中心不可用: {e}")
+        return []
+
+
+def refresh(network, router):                                   # ← 新增：动态刷新
+    """补进新注册的 agent,移除已下线的,并重建 router 的卡片缓存"""
+    cards = {c.name: c for c in discover_cards()}
+    if not cards:                 # 中心挂了 ≠ 所有 agent 都死了，直接保持现状
+        return
+
+    changed = False
+    for name, card in cards.items():
+        if name not in network.agents:
+            network.add(name, card.url)      # 连不上会被静默跳过
+            changed = True
+    for name in list(network.agents):
+        if name not in cards:                # 被注册中心 prune 掉的
+            network.remove(name)
+            changed = True
+
+    if changed:
+        print("[refresh] 当前 agent:", list(network.agents))
+        router.agent_descriptions = router._gather_agent_descriptions()
+        router._selection_cache.clear()
+
 
 network = AgentNetwork(name="MyNetwork")
+# —— 原来两行写死的 network.add 换成从注册中心发现 ——
+for card in discover_cards():
+    network.add(card.name, card.url)
 
+# 注册中心没起来时的保底，方便调试
+if not network.agents:
+    print("[discover] 注册中心为空，回退到固定地址")
+    network.add("MathAgent", "http://127.0.0.1:5001")
+    network.add("WeatherAgent", "http://127.0.0.1:5002")
 
-network.add("MathAgent","http://127.0.0.1:5001")
-network.add("WeatherAgent","http://127.0.0.1:5002")
-
+print("已发现 agent:", list(network.agents))
 
 
 os.environ["OPENAI_BASE_URL"] = "https://ws-ysvo4o86e684xta8.cn-beijing.maas.aliyuncs.com/compatible-mode/v1" 
@@ -21,6 +63,7 @@ llm_client = OpenAIA2AClient(
 question = "查询广州天气"
 
 router = AIAgentRouter(llm_client=llm_client, agent_network=network)
+refresh(network, router)                                        # ← 新增：路由前对齐一次
 name, conf = router.route_query(question)
 print(f"路由结果: Agent={name}, 置信度={conf}")
 

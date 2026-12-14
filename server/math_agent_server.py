@@ -8,6 +8,8 @@ from langchain.tools import tool
 from python_a2a import (
     A2AServer, run_server, AgentCard, AgentSkill, TaskState, TaskStatus
 )
+from registry_client import start_auto_registration
+
 
 # uv run server/math_agent_server.py
 # ---------------- 1. 本地工具 ----------------
@@ -66,7 +68,7 @@ math_skill = AgentSkill(
 agent_card = AgentCard(
     name="MathAgent",
     description="计算用户输入的数据",
-    url="http://127.0.0.1:5001/a2a",
+    url="http://127.0.0.1:5001",
     version="1.0.0",
     skills=[math_skill],
     capabilities={"streaming": True},
@@ -103,4 +105,5 @@ class MathServer(A2AServer):
 
 if __name__ == "__main__":
     print(f"[{agent_card.name}] 创建成功")
+    start_auto_registration(agent_card)
     run_server(MathServer(), host="127.0.0.1", port=5001, debug=False)

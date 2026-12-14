@@ -7,6 +7,8 @@ from langchain_openai import ChatOpenAI
 from python_a2a import (
     A2AServer, run_server, AgentCard, AgentSkill, TaskState, TaskStatus
 )
+from registry_client import start_auto_registration
+
 
 # uv run server/weather_agent_server.py
 # ---------------- 1. LLM ----------------
@@ -92,4 +94,5 @@ class WeatherServer(A2AServer):
 
 if __name__ == "__main__":
     print(f"[{agent_card.name}] 创建成功")
+    start_auto_registration(agent_card)
     run_server(WeatherServer(), host="127.0.0.1", port=5002, debug=False)
